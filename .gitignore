@@ -1,0 +1,33 @@
+# ============================================================
+# Backend (Maven / Java)
+# ============================================================
+/target/
+!.mvn/wrapper/maven-wrapper.jar
+*.class
+*.log
+
+# ============================================================
+# Frontend (Angular / Node)
+# ============================================================
+/frontend/node_modules/
+/frontend/dist/
+/frontend/.angular/
+/frontend/out-tsc/
+
+# ============================================================
+# IDE / OS
+# ============================================================
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Keep .vscode settings/extensions we created, ignore the rest
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
+
+# Local run logs
+run-*.log
+verify-*.log
+diag-*.log

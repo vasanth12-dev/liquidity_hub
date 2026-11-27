@@ -1,0 +1,145 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Payments</h4>
+  <div class="d-flex gap-2">
+    <button class="btn btn-sm" [class.btn-primary]="!pendingMode" [class.btn-outline-primary]="pendingMode" (click)="showAll()">All payments</button>
+    @if (isManager()) {
+      <button class="btn btn-sm" [class.btn-primary]="pendingMode" [class.btn-outline-primary]="!pendingMode" (click)="showPending()">Pending approval</button>
+    }
+  </div>
+</div>
+
+<p class="text-muted small">Lifecycle: PENDING &rarr; AUTHORISED &rarr; EXECUTED (maker &ne; checker enforced).</p>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+
+@if (canCreate()) {
+  <div class="card lh-card p-3 mb-4">
+    <h6>New payment instruction</h6>
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Initiating entity ID</label>
+        <input type="number" class="form-control form-control-sm" name="initiatingEntityId" [(ngModel)]="form.initiatingEntityId" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Paying account ID</label>
+        <input type="number" class="form-control form-control-sm" name="payingAccountId" [(ngModel)]="form.payingAccountId" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Paying entity ID</label>
+        <input type="number" class="form-control form-control-sm" name="payingEntityId" [(ngModel)]="form.payingEntityId" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Beneficiary name</label>
+        <input type="text" class="form-control form-control-sm" name="beneficiaryName" [(ngModel)]="form.beneficiaryName" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Beneficiary account ref</label>
+        <input type="text" class="form-control form-control-sm" name="beneficiaryAccountRef" [(ngModel)]="form.beneficiaryAccountRef" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Amount</label>
+        <input type="number" class="form-control form-control-sm" name="amount" [(ngModel)]="form.amount" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Currency</label>
+        <input type="text" class="form-control form-control-sm" name="currency" [(ngModel)]="form.currency" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Payment date</label>
+        <input type="date" class="form-control form-control-sm" name="paymentDate" [(ngModel)]="form.paymentDate" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Payment method</label>
+        <select class="form-select form-select-sm" name="paymentMethod" [(ngModel)]="form.paymentMethod">
+          @for (m of paymentMethods; track m) { <option [value]="m">{{ m }}</option> }
+        </select>
+      </div>
+      <div class="col-md-12">
+        <label class="form-label small mb-0">Purpose</label>
+        <input type="text" class="form-control form-control-sm" name="purpose" [(ngModel)]="form.purpose" />
+      </div>
+    </div>
+    <div class="mt-2">
+      <button class="btn btn-sm btn-primary" (click)="create()">Create payment</button>
+    </div>
+  </div>
+}
+
+@if (loading) { <div class="text-muted">Loading&hellip;</div> }
+
+@if (page) {
+  <div class="card lh-card p-3">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Paying entity</th>
+          <th>Beneficiary</th>
+          <th class="text-end">Amount</th>
+          <th>Ccy</th>
+          <th>Date</th>
+          <th>Method</th>
+          <th>Status</th>
+          <th>Maker</th>
+          <th>Authorised by</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of page.content; track p.instructionId) {
+          <tr>
+            <td>{{ p.instructionReference }}</td>
+            <td>{{ p.payingEntityName }}</td>
+            <td>{{ p.beneficiaryName }}</td>
+            <td class="text-end">{{ p.amount | number:'1.2-2' }}</td>
+            <td>{{ p.currency }}</td>
+            <td>{{ p.paymentDate }}</td>
+            <td>{{ p.paymentMethod }}</td>
+            <td><span class="badge" [ngClass]="badgeClass(p.status)">{{ p.status }}</span></td>
+            <td>{{ p.makerUserName }}</td>
+            <td>{{ p.authorisedByName }}</td>
+            <td>
+              @if (rejectingId === p.instructionId) {
+                <div class="input-group input-group-sm" style="min-width: 220px;">
+                  <input type="text" class="form-control" name="rejectReason" [(ngModel)]="rejectReason" placeholder="Rejection reason" />
+                  <button class="btn btn-danger" (click)="confirmReject(p.instructionId)">Confirm</button>
+                  <button class="btn btn-outline-secondary" (click)="cancelReject()">Cancel</button>
+                </div>
+              } @else {
+                <div class="d-flex gap-1 flex-wrap">
+                  @if (p.status === 'PENDING') {
+                    @if (isManager()) {
+                      <button class="btn btn-sm btn-success" (click)="authorise(p.instructionId)">Authorise</button>
+                      <button class="btn btn-sm btn-outline-danger" (click)="startReject(p.instructionId)">Reject</button>
+                    }
+                    @if (isCashOps() || isManager()) {
+                      <button class="btn btn-sm btn-outline-secondary" (click)="cancel(p.instructionId)">Cancel</button>
+                    }
+                  }
+                  @if (p.status === 'AUTHORISED') {
+                    @if (isCashOps()) {
+                      <button class="btn btn-sm btn-primary" (click)="execute(p.instructionId)">Execute</button>
+                    }
+                    @if (isManager()) {
+                      <button class="btn btn-sm btn-outline-secondary" (click)="cancel(p.instructionId)">Cancel</button>
+                    }
+                  }
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="11" class="text-muted">No payments found.</td></tr>
+        }
+      </tbody>
+    </table>
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }} &middot; {{ page.totalElements }} total</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  </div>
+}

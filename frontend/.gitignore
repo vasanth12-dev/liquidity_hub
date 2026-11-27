@@ -1,0 +1,14 @@
+# Angular / Node
+/node_modules
+/dist
+/out-tsc
+/.angular
+npm-debug.log*
+yarn-error.log*
+
+# IDE / OS
+.idea
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db

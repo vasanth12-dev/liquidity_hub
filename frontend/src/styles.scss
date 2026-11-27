@@ -1,0 +1,80 @@
+/* LiquidityHub global styles (Bootstrap 5 is imported via angular.json) */
+
+:root {
+  --lh-primary: #0b3d6b;
+  --lh-accent: #1769aa;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background-color: #f4f6f9;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+
+.lh-sidebar {
+  background: var(--lh-primary);
+  color: #cfe0ef;
+  min-height: calc(100vh - 56px);
+  width: 240px;
+}
+
+.lh-sidebar a {
+  color: #cfe0ef;
+  text-decoration: none;
+  display: block;
+  padding: 0.6rem 1rem;
+  border-left: 3px solid transparent;
+  font-size: 0.95rem;
+}
+
+.lh-sidebar a:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.lh-sidebar a.active {
+  background: rgba(255, 255, 255, 0.12);
+  border-left-color: #ffc107;
+  color: #fff;
+  font-weight: 600;
+}
+
+.lh-navbar {
+  background: var(--lh-primary);
+}
+
+.lh-content {
+  padding: 1.5rem;
+  flex: 1;
+}
+
+.lh-card {
+  border: none;
+  border-radius: 0.6rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.lh-stat {
+  border-radius: 0.6rem;
+  color: #fff;
+}
+
+.table thead th {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6c757d;
+}
+
+.badge-status {
+  font-size: 0.72rem;
+}
+
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #0b3d6b, #1769aa);
+}

@@ -1,0 +1,16 @@
+-- ============================================================
+-- LiquidityHub - Seed data (reference)
+-- ============================================================
+-- NOTE: Runtime seeding of the default corporate entity and the default
+-- TREASURY_ADMIN user is performed idempotently by
+-- com.liquidityhub.config.DataInitializer (so passwords are BCrypt-hashed
+-- correctly and restarts do not cause duplicate-key errors).
+--
+-- This script is therefore disabled by default
+-- (spring.sql.init.mode=never in application.properties) and is retained as a
+-- reference for manual database bootstrapping.
+--
+-- Default administrator credentials seeded on first start:
+--   email    : admin@liquidityhub.com
+--   password : Admin@123
+-- ============================================================

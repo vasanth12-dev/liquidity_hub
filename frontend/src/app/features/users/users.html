@@ -1,0 +1,57 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Users</h4>
+  <button class="btn btn-sm btn-outline-secondary" (click)="load()">Refresh</button>
+</div>
+
+<div class="alert alert-info py-2">
+  User administration is restricted to TREASURY_ADMIN.
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (data) {
+  <div class="card lh-card p-3">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Name</th>
+          <th>Email</th>
+          <th>Role</th>
+          <th>Entity</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (u of data.content; track u.userId) {
+          <tr>
+            <td>{{ u.userId }}</td>
+            <td>{{ u.name }}</td>
+            <td>{{ u.email }}</td>
+            <td><span class="badge" [ngClass]="roleClass(u.role)">{{ u.role }}</span></td>
+            <td>{{ u.entityName }}</td>
+            <td><span class="badge" [ngClass]="statusClass(u.status)">{{ u.status }}</span></td>
+            <td class="text-end">
+              <button class="btn btn-sm btn-outline-success me-1" (click)="activate(u.userId)">Activate</button>
+              <button class="btn btn-sm btn-outline-secondary me-1" (click)="deactivate(u.userId)">Deactivate</button>
+              <button class="btn btn-sm btn-outline-danger" (click)="lock(u.userId)">Lock</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-muted">No users.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ data.number + 1 }} of {{ data.totalPages }}</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="data.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="data.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  </div>
+}

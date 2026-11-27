@@ -1,0 +1,134 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Cash Positions</h4>
+  <button class="btn btn-sm btn-primary" (click)="load()">Refresh</button>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+<div class="card lh-card p-3 mb-4">
+  <table class="table table-sm align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Account</th>
+        <th>Entity</th>
+        <th>Date</th>
+        <th>Ccy</th>
+        <th class="text-end">Opening</th>
+        <th class="text-end">Credits</th>
+        <th class="text-end">Debits</th>
+        <th class="text-end">Closing</th>
+        <th>Status</th>
+        @if (auth.hasAnyRole('TREASURY_MANAGER','TREASURY_ADMIN')) { <th></th> }
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of page?.content; track p.positionId) {
+        <tr>
+          <td>{{ p.accountNumber }}</td>
+          <td>{{ p.entityName }}</td>
+          <td>{{ p.positionDate }}</td>
+          <td>{{ p.currency }}</td>
+          <td class="text-end">{{ p.openingBalance | number:'1.2-2' }}</td>
+          <td class="text-end">{{ p.totalCredits | number:'1.2-2' }}</td>
+          <td class="text-end">{{ p.totalDebits | number:'1.2-2' }}</td>
+          <td class="text-end">{{ p.closingBalance | number:'1.2-2' }}</td>
+          <td><span class="badge bg-secondary">{{ p.status }}</span></td>
+          @if (auth.hasAnyRole('TREASURY_MANAGER','TREASURY_ADMIN')) {
+            <td>
+              @if (p.status === 'PROVISIONAL') {
+                <button class="btn btn-sm btn-outline-success" (click)="confirm(p)">Confirm</button>
+              }
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr><td colspan="10" class="text-muted">No positions found.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (page) {
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }} · {{ page.totalElements }} total</small>
+      <div class="btn-group">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (auth.hasAnyRole('CASH_OPS','TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4" style="max-width: 560px;">
+    <h6>Create Position</h6>
+    <form (ngSubmit)="save()">
+      <div class="row g-2">
+        <div class="col-md-6">
+          <label class="form-label small mb-0">Account ID</label>
+          <input type="number" class="form-control form-control-sm" name="accountId" [(ngModel)]="form.accountId" required />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small mb-0">Position Date</label>
+          <input type="date" class="form-control form-control-sm" name="positionDate" [(ngModel)]="form.positionDate" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Opening Balance</label>
+          <input type="number" step="0.01" class="form-control form-control-sm" name="openingBalance" [(ngModel)]="form.openingBalance" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Total Credits</label>
+          <input type="number" step="0.01" class="form-control form-control-sm" name="totalCredits" [(ngModel)]="form.totalCredits" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Total Debits</label>
+          <input type="number" step="0.01" class="form-control form-control-sm" name="totalDebits" [(ngModel)]="form.totalDebits" required />
+        </div>
+      </div>
+      <div class="form-text mb-2">Closing balance is computed by the server (opening + credits − debits).</div>
+      <button type="submit" class="btn btn-sm btn-primary">Create</button>
+    </form>
+  </div>
+}
+
+<div class="card lh-card p-3" style="max-width: 560px;">
+  <h6>Position Summary</h6>
+  <div class="row g-2 align-items-end mb-3">
+    <div class="col-md-5">
+      <label class="form-label small mb-0">Date</label>
+      <input type="date" class="form-control form-control-sm" name="summaryDate" [(ngModel)]="summaryDate" />
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small mb-0">Entity ID (optional)</label>
+      <input type="number" class="form-control form-control-sm" name="summaryEntityId" [(ngModel)]="summaryEntityId" />
+    </div>
+    <div class="col-md-3">
+      <button class="btn btn-sm btn-primary w-100" (click)="loadSummary()">Load</button>
+    </div>
+  </div>
+
+  @if (summary) {
+    <table class="table table-sm mb-3">
+      <tbody>
+        <tr><td>Total Accounts</td><td class="text-end">{{ summary.totalAccounts }}</td></tr>
+        <tr><td>Total Opening Balance</td><td class="text-end">{{ summary.totalOpeningBalance | number:'1.2-2' }}</td></tr>
+        <tr><td>Total Credits</td><td class="text-end">{{ summary.totalCredits | number:'1.2-2' }}</td></tr>
+        <tr><td>Total Debits</td><td class="text-end">{{ summary.totalDebits | number:'1.2-2' }}</td></tr>
+        <tr><td>Total Closing Balance</td><td class="text-end">{{ summary.totalClosingBalance | number:'1.2-2' }}</td></tr>
+      </tbody>
+    </table>
+
+    <h6 class="small">Closing Balance by Currency</h6>
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Currency</th><th class="text-end">Closing Balance</th></tr></thead>
+      <tbody>
+        @for (ccy of currencies(summary.closingBalanceByCurrency); track ccy) {
+          <tr><td>{{ ccy }}</td><td class="text-end">{{ summary.closingBalanceByCurrency[ccy] | number:'1.2-2' }}</td></tr>
+        } @empty {
+          <tr><td colspan="2" class="text-muted">No data for this date.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

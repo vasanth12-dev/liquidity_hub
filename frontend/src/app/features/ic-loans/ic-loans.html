@@ -1,0 +1,175 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Intercompany Loans</h4>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+
+@if (canCreate()) {
+  <div class="card lh-card p-3 mb-4">
+    <h6>New intercompany loan</h6>
+    <p class="text-muted small mb-2">Lender entity must differ from borrower entity.</p>
+    <div class="row g-2">
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Lender entity ID</label>
+        <input type="number" class="form-control form-control-sm" name="lenderEntityId" [(ngModel)]="form.lenderEntityId" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Lender account ID</label>
+        <input type="number" class="form-control form-control-sm" name="lenderAccountId" [(ngModel)]="form.lenderAccountId" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Borrower entity ID</label>
+        <input type="number" class="form-control form-control-sm" name="borrowerEntityId" [(ngModel)]="form.borrowerEntityId" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Borrower account ID</label>
+        <input type="number" class="form-control form-control-sm" name="borrowerAccountId" [(ngModel)]="form.borrowerAccountId" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Loan amount</label>
+        <input type="number" class="form-control form-control-sm" name="loanAmount" [(ngModel)]="form.loanAmount" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Currency</label>
+        <input type="text" class="form-control form-control-sm" name="currency" [(ngModel)]="form.currency" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Interest rate %</label>
+        <input type="number" class="form-control form-control-sm" name="interestRate" [(ngModel)]="form.interestRate" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Value date</label>
+        <input type="date" class="form-control form-control-sm" name="valueDate" [(ngModel)]="form.valueDate" />
+      </div>
+      <div class="col-md-3">
+        <label class="form-label small mb-0">Maturity date</label>
+        <input type="date" class="form-control form-control-sm" name="maturityDate" [(ngModel)]="form.maturityDate" />
+      </div>
+    </div>
+    <div class="mt-2">
+      <button class="btn btn-sm btn-primary" (click)="create()">Create loan</button>
+    </div>
+  </div>
+}
+
+@if (loading) { <div class="text-muted">Loading&hellip;</div> }
+
+@if (page) {
+  <div class="card lh-card p-3">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Reference</th>
+          <th>Lender</th>
+          <th>Borrower</th>
+          <th class="text-end">Amount</th>
+          <th>Ccy</th>
+          <th class="text-end">Rate %</th>
+          <th class="text-end">Outstanding</th>
+          <th class="text-end">Repaid</th>
+          <th>Status</th>
+          <th>Maker</th>
+          <th>Checker</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (l of page.content; track l.loanId) {
+          <tr>
+            <td>{{ l.loanReference }}</td>
+            <td>{{ l.lenderEntityName }}</td>
+            <td>{{ l.borrowerEntityName }}</td>
+            <td class="text-end">{{ l.loanAmount | number:'1.2-2' }}</td>
+            <td>{{ l.currency }}</td>
+            <td class="text-end">{{ l.interestRate | number:'1.2-2' }}</td>
+            <td class="text-end">{{ l.outstandingBalance | number:'1.2-2' }}</td>
+            <td class="text-end">{{ l.totalRepaid | number:'1.2-2' }}</td>
+            <td><span class="badge" [ngClass]="badgeClass(l.status)">{{ l.status }}</span></td>
+            <td>{{ l.makerUserName }}</td>
+            <td>{{ l.checkerUserName }}</td>
+            <td>
+              <div class="d-flex gap-1 flex-wrap align-items-center">
+                <button class="btn btn-sm btn-outline-primary" (click)="openDetail(l.loanId)">Details</button>
+                @if (l.status === 'PENDING_APPROVAL' && isManager()) {
+                  <button class="btn btn-sm btn-success" (click)="approve(l.loanId)">Approve</button>
+                }
+                @if (isOfficer()) {
+                  <div class="input-group input-group-sm" style="width: 180px;">
+                    <input type="number" class="form-control" [name]="'repay' + l.loanId" [(ngModel)]="repayAmount[l.loanId]" placeholder="Repay amt" />
+                    <button class="btn btn-outline-secondary" (click)="repay(l.loanId)">Repay</button>
+                  </div>
+                  <div class="input-group input-group-sm" style="width: 190px;">
+                    <input type="text" class="form-control" [name]="'accrue' + l.loanId" [(ngModel)]="accrualPeriod[l.loanId]" placeholder="YYYY-MM" />
+                    <button class="btn btn-outline-secondary" (click)="accrue(l.loanId)">Accrue</button>
+                  </div>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="12" class="text-muted">No loans found.</td></tr>
+        }
+      </tbody>
+    </table>
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }} &middot; {{ page.totalElements }} total</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (detail) {
+  <div class="card lh-card p-3 mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">Loan {{ detail.loanReference }} &mdash; interest detail</h6>
+      <button class="btn btn-sm btn-outline-secondary" (click)="closeDetail()">Close</button>
+    </div>
+    <div class="row g-3 mb-3">
+      <div class="col-md-3">
+        <div class="small text-muted">Total accrued interest</div>
+        <div class="h6 mb-0">{{ detail.totalAccruedInterest | number:'1.2-2' }}</div>
+      </div>
+      <div class="col-md-3">
+        <div class="small text-muted">Total settled interest</div>
+        <div class="h6 mb-0">{{ detail.totalSettledInterest | number:'1.2-2' }}</div>
+      </div>
+    </div>
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Period</th>
+          <th class="text-end">Accrued</th>
+          <th class="text-end">Settled</th>
+          <th>Status</th>
+          <th>Settlement date</th>
+          <th>Settle</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (i of detail.interestAccruals; track i.interestId) {
+          <tr>
+            <td>{{ i.accrualPeriod }}</td>
+            <td class="text-end">{{ i.accruedAmount | number:'1.2-2' }}</td>
+            <td class="text-end">{{ i.settledAmount | number:'1.2-2' }}</td>
+            <td><span class="badge" [ngClass]="badgeClass(i.status)">{{ i.status }}</span></td>
+            <td>{{ i.settlementDate }}</td>
+            <td>
+              @if (isOfficer()) {
+                <div class="input-group input-group-sm" style="width: 200px;">
+                  <input type="number" class="form-control" [name]="'settle' + i.interestId" [(ngModel)]="settlementAmount[i.interestId]" placeholder="Settle amt" />
+                  <button class="btn btn-outline-secondary" (click)="settle(i.interestId)">Settle</button>
+                </div>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="6" class="text-muted">No interest accruals.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

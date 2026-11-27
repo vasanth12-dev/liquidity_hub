@@ -1,0 +1,93 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Cash Reports</h4>
+  <button class="btn btn-sm btn-primary" (click)="load()">Refresh</button>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+<div class="card lh-card p-3 mb-4">
+  <table class="table table-sm align-middle mb-0">
+    <thead>
+      <tr>
+        <th>Date</th>
+        <th>Entity Scope</th>
+        <th>Scope Type</th>
+        <th class="text-end">Cash In Hand</th>
+        <th class="text-end">Borrowings</th>
+        <th class="text-end">Net Position</th>
+        <th>Status</th>
+        @if (auth.hasAnyRole('FINANCE_CONTROLLER','TREASURY_ADMIN')) { <th></th> }
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of page?.content; track r.reportId) {
+        <tr>
+          <td>{{ r.reportDate }}</td>
+          <td>{{ r.entityScope }}</td>
+          <td>{{ r.scopeType }}</td>
+          <td class="text-end">{{ r.totalCashInHand | number:'1.2-2' }}</td>
+          <td class="text-end">{{ r.totalBorrowings | number:'1.2-2' }}</td>
+          <td class="text-end">{{ r.netCashPosition | number:'1.2-2' }}</td>
+          <td><span class="badge bg-secondary">{{ r.status }}</span></td>
+          @if (auth.hasAnyRole('FINANCE_CONTROLLER','TREASURY_ADMIN')) {
+            <td>
+              @if (r.status === 'DRAFT') {
+                <button class="btn btn-sm btn-outline-success" (click)="finalise(r)">Finalise</button>
+              }
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="text-muted">No cash reports found.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (page) {
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }} · {{ page.totalElements }} total</small>
+      <div class="btn-group">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  }
+</div>
+
+@for (r of page?.content; track r.reportId) {
+  @if (r.fxExposureSummary) {
+    <div class="card lh-card p-3 mb-2" style="max-width: 720px;">
+      <div class="small text-muted">FX Exposure · {{ r.reportDate }} ({{ r.entityScope }})</div>
+      <div>{{ r.fxExposureSummary }}</div>
+    </div>
+  }
+}
+
+@if (auth.hasAnyRole('TREASURY_MANAGER','FINANCE_CONTROLLER','TREASURY_ADMIN')) {
+  <div class="card lh-card p-3" style="max-width: 560px;">
+    <h6>Generate Cash Report</h6>
+    <form (ngSubmit)="save()">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Report Date</label>
+          <input type="date" class="form-control form-control-sm" name="reportDate" [(ngModel)]="form.reportDate" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Scope Type</label>
+          <select class="form-select form-select-sm" name="scopeType" [(ngModel)]="form.scopeType" required>
+            @for (s of scopeTypes; track s) {
+              <option [value]="s">{{ s }}</option>
+            }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Entity Scope</label>
+          <input type="text" class="form-control form-control-sm" name="entityScope" [(ngModel)]="form.entityScope" />
+        </div>
+      </div>
+      <button type="submit" class="btn btn-sm btn-primary mt-2">Generate</button>
+    </form>
+  </div>
+}

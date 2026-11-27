@@ -1,0 +1,59 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Treasury Dashboard</h4>
+  <div class="d-flex gap-2 align-items-end">
+    <div>
+      <label class="form-label small mb-0">As of date</label>
+      <input type="date" class="form-control form-control-sm" [(ngModel)]="date" />
+    </div>
+    <button class="btn btn-sm btn-primary" (click)="load()">Refresh</button>
+  </div>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (data) {
+  <div class="row g-3 mb-4">
+    <div class="col-md-3">
+      <div class="card lh-card lh-stat p-3" style="background:#1769aa;">
+        <div class="small text-white-50">Total Closing Balance</div>
+        <div class="h4 mb-0">{{ data.totalClosingBalance | number:'1.2-2' }}</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card lh-card lh-stat p-3" style="background:#198754;">
+        <div class="small text-white-50">Active Placements</div>
+        <div class="h4 mb-0">{{ data.activePlacementCount }}</div>
+        <div class="small text-white-50">{{ data.activePlacementPrincipal | number:'1.0-0' }} principal</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card lh-card lh-stat p-3" style="background:#6f42c1;">
+        <div class="small text-white-50">Active IC Loans</div>
+        <div class="h4 mb-0">{{ data.activeLoanCount }}</div>
+        <div class="small text-white-50">{{ data.totalLoanOutstanding | number:'1.0-0' }} outstanding</div>
+      </div>
+    </div>
+    <div class="col-md-3">
+      <div class="card lh-card lh-stat p-3" style="background:#fd7e14;">
+        <div class="small text-white-50">Pending Payments</div>
+        <div class="h4 mb-0">{{ data.pendingPaymentCount }}</div>
+        <div class="small text-white-50">{{ data.totalAccounts }} accounts</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card lh-card p-3" style="max-width: 480px;">
+    <h6>Closing Balance by Currency</h6>
+    <table class="table table-sm mb-0">
+      <thead><tr><th>Currency</th><th class="text-end">Closing Balance</th></tr></thead>
+      <tbody>
+        @for (ccy of currencies(data.closingBalanceByCurrency); track ccy) {
+          <tr><td>{{ ccy }}</td><td class="text-end">{{ data.closingBalanceByCurrency[ccy] | number:'1.2-2' }}</td></tr>
+        } @empty {
+          <tr><td colspan="2" class="text-muted">No positions for this date.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

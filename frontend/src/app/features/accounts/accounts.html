@@ -1,0 +1,158 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Bank Accounts</h4>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (auth.hasAnyRole('TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4">
+    <h6>Create Account</h6>
+    <form (ngSubmit)="save()">
+      <div class="row g-2">
+        <div class="col-md-2">
+          <label class="form-label small mb-0">Entity ID</label>
+          <input type="number" class="form-control form-control-sm" name="entityId" [(ngModel)]="form.entityId" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Bank Name</label>
+          <input class="form-control form-control-sm" name="bankName" [(ngModel)]="form.bankName" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Branch Name</label>
+          <input class="form-control form-control-sm" name="branchName" [(ngModel)]="form.branchName" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-0">Account Number</label>
+          <input class="form-control form-control-sm" name="accountNumber" [(ngModel)]="form.accountNumber" required />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-0">IBAN</label>
+          <input class="form-control form-control-sm" name="iban" [(ngModel)]="form.iban" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-0">Currency</label>
+          <input class="form-control form-control-sm" name="currency" [(ngModel)]="form.currency" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Account Type</label>
+          <select class="form-select form-select-sm" name="accountType" [(ngModel)]="form.accountType">
+            @for (t of accountTypes; track t) { <option [ngValue]="t">{{ t }}</option> }
+          </select>
+        </div>
+        <div class="col-md-5">
+          <label class="form-label small mb-0">Purpose</label>
+          <input class="form-control form-control-sm" name="purpose" [(ngModel)]="form.purpose" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button type="submit" class="btn btn-sm btn-primary">Create</button>
+        </div>
+      </div>
+    </form>
+  </div>
+}
+
+<div class="card lh-card p-3">
+  <table class="table table-sm mb-0 align-middle">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Entity ID</th>
+        <th>Bank</th>
+        <th>Account Number</th>
+        <th>Currency</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (a of items; track a.accountId) {
+        <tr>
+          <td>{{ a.accountId }}</td>
+          <td>{{ a.entityId }}</td>
+          <td>{{ a.bankName }}</td>
+          <td>{{ a.accountNumber }}</td>
+          <td>{{ a.currency }}</td>
+          <td>{{ a.accountType }}</td>
+          <td><span class="badge bg-secondary">{{ a.status }}</span></td>
+          <td>
+            <div class="d-flex gap-1">
+              <button class="btn btn-sm btn-outline-secondary" (click)="showSignatories(a)">Signatories</button>
+              @if (auth.hasAnyRole('TREASURY_ADMIN')) {
+                <button class="btn btn-sm btn-outline-warning" (click)="freeze(a)">Freeze</button>
+                <button class="btn btn-sm btn-outline-danger" (click)="close(a)">Close</button>
+              }
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="text-muted">No accounts found.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (page) {
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }}</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (selectedAccountId !== undefined) {
+  <div class="card lh-card p-3 mt-4">
+    <h6>Signatories — Account #{{ selectedAccountId }}</h6>
+    @if (signatoryError) { <div class="alert alert-danger py-2">{{ signatoryError }}</div> }
+    <table class="table table-sm mb-3 align-middle">
+      <thead>
+        <tr>
+          <th>User</th>
+          <th>Authorisation Level</th>
+          <th>Effective Date</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (s of signatoryList; track s.signatoryId) {
+          <tr>
+            <td>{{ s.userName }}</td>
+            <td>{{ s.authorisationLevel }}</td>
+            <td>{{ s.effectiveDate }}</td>
+            <td><span class="badge bg-secondary">{{ s.status }}</span></td>
+            <td><button class="btn btn-sm btn-outline-danger" (click)="revokeSignatory(s)">Revoke</button></td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="text-muted">No signatories.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <form (ngSubmit)="addSignatory()">
+      <div class="row g-2">
+        <div class="col-md-3">
+          <label class="form-label small mb-0">User ID</label>
+          <input type="number" class="form-control form-control-sm" name="sigUserId" [(ngModel)]="sigForm.userId" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Authorisation Level</label>
+          <select class="form-select form-select-sm" name="sigAuthLevel" [(ngModel)]="sigForm.authorisationLevel">
+            @for (l of authLevels; track l) { <option [ngValue]="l">{{ l }}</option> }
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Effective Date</label>
+          <input type="date" class="form-control form-control-sm" name="sigEffectiveDate" [(ngModel)]="sigForm.effectiveDate" required />
+        </div>
+        <div class="col-md-3 d-flex align-items-end">
+          <button type="submit" class="btn btn-sm btn-primary">Add Signatory</button>
+        </div>
+      </div>
+    </form>
+  </div>
+}

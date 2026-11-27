@@ -1,0 +1,71 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Audit Log</h4>
+  <button class="btn btn-sm btn-outline-secondary" (click)="load()">Refresh</button>
+</div>
+
+<div class="alert alert-info py-2">
+  This view is restricted to admins / finance controllers.
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+
+<div class="card lh-card p-3 mb-3">
+  <h6>Filter by entity</h6>
+  <div class="d-flex gap-2 align-items-end flex-wrap">
+    <div>
+      <label class="form-label small mb-0">Entity type</label>
+      <input type="text" class="form-control form-control-sm" name="filterEntityType"
+             [(ngModel)]="filterEntityType" placeholder="e.g. PAYMENT" />
+    </div>
+    <div>
+      <label class="form-label small mb-0">Record id</label>
+      <input type="number" class="form-control form-control-sm" name="filterRecordId"
+             [(ngModel)]="filterRecordId" placeholder="e.g. 42" />
+    </div>
+    <button class="btn btn-sm btn-primary" (click)="search()">Search</button>
+    <button class="btn btn-sm btn-outline-secondary" (click)="clear()">Clear</button>
+  </div>
+</div>
+
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (data) {
+  <div class="card lh-card p-3">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Created</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Entity Type</th>
+          <th>Record</th>
+          <th>Outcome</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (a of data.content; track a.auditId) {
+          <tr>
+            <td>{{ a.createdAt | date:'short' }}</td>
+            <td>{{ a.userEmail }}</td>
+            <td>{{ a.action }}</td>
+            <td>{{ a.entityType }}</td>
+            <td>{{ a.recordId }}</td>
+            <td><span class="badge" [ngClass]="outcomeClass(a.outcome)">{{ a.outcome }}</span></td>
+            <td>{{ a.ipAddress }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-muted">No audit entries.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ data.number + 1 }} of {{ data.totalPages }}</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="data.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="data.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  </div>
+}

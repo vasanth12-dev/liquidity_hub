@@ -1,0 +1,48 @@
+<div class="login-wrapper">
+  <div class="card lh-card p-4" style="width: 380px;">
+    <div class="text-center mb-3">
+      <h3 class="mb-0" style="color: var(--lh-primary);"> LiquidityHub</h3>
+      <small class="text-muted">Corporate Cash &amp; Liquidity Management</small>
+    </div>
+
+    @if (error) {
+      <div class="alert alert-danger py-2">{{ error }}</div>
+    }
+
+    @if (!forgotMode) {
+      <form (ngSubmit)="submit()">
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" name="email" [(ngModel)]="email" required />
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Password</label>
+          <input type="password" class="form-control" name="password" [(ngModel)]="password" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100" [disabled]="loading">
+          {{ loading ? 'Signing in…' : 'Sign in' }}
+        </button>
+      </form>
+
+      <button type="button" class="btn btn-link w-100 p-0 mt-3 small" (click)="showForgot()">
+        Forgot password?
+      </button>
+    } @else {
+      <form (ngSubmit)="requestReset()">
+        <div class="mb-3">
+          <label class="form-label">Email</label>
+          <input type="email" class="form-control" name="forgotEmail" [(ngModel)]="forgotEmail" required />
+        </div>
+        <button type="submit" class="btn btn-primary w-100">Request password reset</button>
+      </form>
+
+      @if (forgotNotice) {
+        <div class="alert alert-info py-2 mt-3 mb-0 small">{{ forgotNotice }}</div>
+      }
+
+      <button type="button" class="btn btn-link w-100 p-0 mt-3 small" (click)="backToLogin()">
+        Back to sign in
+      </button>
+    }
+  </div>
+</div>

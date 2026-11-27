@@ -1,0 +1,97 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Entities</h4>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (auth.hasAnyRole('TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4">
+    <h6>Create Entity</h6>
+    <form (ngSubmit)="save()">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Entity Name</label>
+          <input class="form-control form-control-sm" name="entityName" [(ngModel)]="form.entityName" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Registration Number</label>
+          <input class="form-control form-control-sm" name="registrationNumber" [(ngModel)]="form.registrationNumber" />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-0">Country</label>
+          <input class="form-control form-control-sm" name="country" [(ngModel)]="form.country" required />
+        </div>
+        <div class="col-md-2">
+          <label class="form-label small mb-0">Currency</label>
+          <input class="form-control form-control-sm" name="currency" [(ngModel)]="form.currency" required />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Parent Entity ID</label>
+          <input type="number" class="form-control form-control-sm" name="parentEntityId" [(ngModel)]="form.parentEntityId" />
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small mb-0">Treasury Region ID</label>
+          <input class="form-control form-control-sm" name="treasuryRegionId" [(ngModel)]="form.treasuryRegionId" />
+        </div>
+        <div class="col-md-2 d-flex align-items-end">
+          <button type="submit" class="btn btn-sm btn-primary">Create</button>
+        </div>
+      </div>
+    </form>
+  </div>
+}
+
+<div class="card lh-card p-3">
+  <table class="table table-sm mb-0 align-middle">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Name</th>
+        <th>Country</th>
+        <th>Currency</th>
+        <th>Parent</th>
+        <th>Region</th>
+        <th>Status</th>
+        @if (auth.hasAnyRole('TREASURY_ADMIN')) { <th>Change Status</th> }
+      </tr>
+    </thead>
+    <tbody>
+      @for (e of items; track e.entityId) {
+        <tr>
+          <td>{{ e.entityId }}</td>
+          <td>{{ e.entityName }}</td>
+          <td>{{ e.country }}</td>
+          <td>{{ e.currency }}</td>
+          <td>{{ e.parentEntityName }}</td>
+          <td>{{ e.treasuryRegionId }}</td>
+          <td><span class="badge bg-secondary">{{ e.status }}</span></td>
+          @if (auth.hasAnyRole('TREASURY_ADMIN')) {
+            <td>
+              <div class="d-flex gap-1">
+                <select class="form-select form-select-sm" [(ngModel)]="statusSelection[e.entityId]" [name]="'status-' + e.entityId">
+                  <option [ngValue]="undefined">—</option>
+                  @for (s of statusOptions; track s) { <option [ngValue]="s">{{ s }}</option> }
+                </select>
+                <button class="btn btn-sm btn-outline-primary" (click)="changeStatus(e)">Apply</button>
+              </div>
+            </td>
+          }
+        </tr>
+      } @empty {
+        <tr><td colspan="8" class="text-muted">No entities found.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (page) {
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }}</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  }
+</div>

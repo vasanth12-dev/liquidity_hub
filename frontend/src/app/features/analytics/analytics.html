@@ -1,0 +1,195 @@
+<h4 class="mb-3">Analytics</h4>
+
+<!-- Placement Ladder -->
+<div class="card lh-card p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="mb-0">Placement Ladder</h6>
+    <button class="btn btn-sm btn-primary" (click)="runLadder()">Run</button>
+  </div>
+  @if (ladderError) { <div class="alert alert-danger py-2">{{ ladderError }}</div> }
+  @if (ladderLoading) { <div class="text-muted">Loading…</div> }
+  @if (ladder) {
+    <div class="small text-muted mb-2">
+      As of {{ ladder.asOfDate }} ·
+      {{ ladder.totalActivePlacements }} active ·
+      {{ ladder.totalPrincipal | number:'1.2-2' }} principal ·
+      {{ ladder.totalExpectedInterest | number:'1.2-2' }} expected interest
+    </div>
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Bucket</th>
+          <th class="text-end">Count</th>
+          <th class="text-end">Total Principal</th>
+          <th class="text-end">Expected Interest</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of ladder.buckets; track b.label) {
+          <tr>
+            <td>{{ b.label }}</td>
+            <td class="text-end">{{ b.placementCount }}</td>
+            <td class="text-end">{{ b.totalPrincipal | number:'1.2-2' }}</td>
+            <td class="text-end">{{ b.totalExpectedInterest | number:'1.2-2' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="text-muted">No buckets.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- Pool Utilisation -->
+<div class="card lh-card p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="mb-0">Pool Utilisation</h6>
+    <button class="btn btn-sm btn-primary" (click)="runPools()">Run</button>
+  </div>
+  @if (poolsError) { <div class="alert alert-danger py-2">{{ poolsError }}</div> }
+  @if (poolsLoading) { <div class="text-muted">Loading…</div> }
+  @if (poolsLoaded) {
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Pool</th>
+          <th class="text-end">Active Members</th>
+          <th class="text-end">Total Target Balance</th>
+          <th class="text-end">Total Member Balance</th>
+          <th class="text-end">Utilisation %</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (p of pools; track p.poolId) {
+          <tr>
+            <td>{{ p.poolName }}</td>
+            <td class="text-end">{{ p.activeMemberCount }}</td>
+            <td class="text-end">{{ p.totalTargetBalance | number:'1.2-2' }}</td>
+            <td class="text-end">{{ p.totalMemberBalance | number:'1.2-2' }}</td>
+            <td class="text-end">{{ p.utilisationPercent | number:'1.2-2' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="5" class="text-muted">No pools.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- Idle Cash -->
+<div class="card lh-card p-3 mb-4">
+  <div class="d-flex justify-content-between align-items-end mb-2 gap-2 flex-wrap">
+    <h6 class="mb-0 me-auto">Idle Cash</h6>
+    <div>
+      <label class="form-label small mb-0">As of date</label>
+      <input type="date" class="form-control form-control-sm" name="idleDate" [(ngModel)]="idleDate" />
+    </div>
+    <div>
+      <label class="form-label small mb-0">Entity ID (optional)</label>
+      <input type="number" class="form-control form-control-sm" name="idleEntityId" [(ngModel)]="idleEntityId" />
+    </div>
+    <button class="btn btn-sm btn-primary" (click)="runIdle()">Run</button>
+  </div>
+  @if (idleError) { <div class="alert alert-danger py-2">{{ idleError }}</div> }
+  @if (idleLoading) { <div class="text-muted">Loading…</div> }
+  @if (idle) {
+    <div class="small text-muted mb-2">
+      Total idle cash {{ idle.totalIdleCash | number:'1.2-2' }} ·
+      {{ idle.idleAccountCount }} idle accounts
+    </div>
+    <table class="table table-sm mb-0" style="max-width: 480px;">
+      <thead><tr><th>Currency</th><th class="text-end">Idle Cash</th></tr></thead>
+      <tbody>
+        @for (ccy of keys(idle.idleCashByCurrency); track ccy) {
+          <tr><td>{{ ccy }}</td><td class="text-end">{{ idle.idleCashByCurrency[ccy] | number:'1.2-2' }}</td></tr>
+        } @empty {
+          <tr><td colspan="2" class="text-muted">No idle cash.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>
+
+<!-- FX Exposure -->
+@if (auth.hasAnyRole('TREASURY_MANAGER','FINANCE_CONTROLLER','TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-end mb-2 gap-2 flex-wrap">
+      <h6 class="mb-0 me-auto">FX Exposure</h6>
+      <div>
+        <label class="form-label small mb-0">As of date</label>
+        <input type="date" class="form-control form-control-sm" name="fxDate" [(ngModel)]="fxDate" />
+      </div>
+      <button class="btn btn-sm btn-primary" (click)="runFx()">Run</button>
+    </div>
+    @if (fxError) { <div class="alert alert-danger py-2">{{ fxError }}</div> }
+    @if (fxLoading) { <div class="text-muted">Loading…</div> }
+    @if (fx) {
+      <div class="small text-muted mb-2">
+        As of {{ fx.asOfDate }} · {{ fx.currencyCount }} currencies
+      </div>
+      <table class="table table-sm mb-0" style="max-width: 480px;">
+        <thead><tr><th>Currency</th><th class="text-end">Exposure</th></tr></thead>
+        <tbody>
+          @for (ccy of keys(fx.exposureByCurrency); track ccy) {
+            <tr><td>{{ ccy }}</td><td class="text-end">{{ fx.exposureByCurrency[ccy] | number:'1.2-2' }}</td></tr>
+          } @empty {
+            <tr><td colspan="2" class="text-muted">No exposure.</td></tr>
+          }
+        </tbody>
+      </table>
+    }
+  </div>
+}
+
+<!-- Payment Volume -->
+@if (auth.hasAnyRole('TREASURY_MANAGER','FINANCE_CONTROLLER','TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-end mb-2 gap-2 flex-wrap">
+      <h6 class="mb-0 me-auto">Payment Volume</h6>
+      <div>
+        <label class="form-label small mb-0">From</label>
+        <input type="date" class="form-control form-control-sm" name="pvFrom" [(ngModel)]="pvFrom" />
+      </div>
+      <div>
+        <label class="form-label small mb-0">To</label>
+        <input type="date" class="form-control form-control-sm" name="pvTo" [(ngModel)]="pvTo" />
+      </div>
+      <button class="btn btn-sm btn-primary" (click)="runPaymentVolume()">Run</button>
+    </div>
+    @if (pvError) { <div class="alert alert-danger py-2">{{ pvError }}</div> }
+    @if (pvLoading) { <div class="text-muted">Loading…</div> }
+    @if (pv) {
+      <div class="small text-muted mb-2">
+        {{ pv.totalCount }} payments · {{ pv.totalAmount | number:'1.2-2' }} total
+      </div>
+      <div class="row g-3">
+        <div class="col-md-6">
+          <h6 class="small">Count by Status</h6>
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Status</th><th class="text-end">Count</th></tr></thead>
+            <tbody>
+              @for (s of keys(pv.countByStatus); track s) {
+                <tr><td>{{ s }}</td><td class="text-end">{{ pv.countByStatus[s] }}</td></tr>
+              } @empty {
+                <tr><td colspan="2" class="text-muted">No data.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <div class="col-md-6">
+          <h6 class="small">Amount by Currency</h6>
+          <table class="table table-sm mb-0">
+            <thead><tr><th>Currency</th><th class="text-end">Amount</th></tr></thead>
+            <tbody>
+              @for (ccy of keys(pv.amountByCurrency); track ccy) {
+                <tr><td>{{ ccy }}</td><td class="text-end">{{ pv.amountByCurrency[ccy] | number:'1.2-2' }}</td></tr>
+              } @empty {
+                <tr><td colspan="2" class="text-muted">No data.</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+}

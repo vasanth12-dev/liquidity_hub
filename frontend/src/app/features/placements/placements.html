@@ -1,0 +1,188 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Placements</h4>
+  <button class="btn btn-sm btn-primary" (click)="load()">Refresh</button>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (auth.hasAnyRole('TREASURY_ANALYST', 'TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4">
+    <h6>New Placement</h6>
+    <p class="small text-muted mb-3">Expected interest is computed by the server.</p>
+    <div class="row g-2">
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Entity ID</label>
+        <input type="number" class="form-control form-control-sm" name="entityId" [(ngModel)]="form.entityId" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Bank Account ID</label>
+        <input type="number" class="form-control form-control-sm" name="bankAccountId" [(ngModel)]="form.bankAccountId" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Type</label>
+        <select class="form-select form-select-sm" name="placementType" [(ngModel)]="form.placementType">
+          @for (t of placementTypes; track t) { <option [value]="t">{{ t }}</option> }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Principal</label>
+        <input type="number" class="form-control form-control-sm" name="principal" [(ngModel)]="form.principal" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Currency</label>
+        <input type="text" class="form-control form-control-sm" name="currency" [(ngModel)]="form.currency" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Interest Rate (%)</label>
+        <input type="number" class="form-control form-control-sm" name="interestRate" [(ngModel)]="form.interestRate" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Interest Basis</label>
+        <select class="form-select form-select-sm" name="interestBasis" [(ngModel)]="form.interestBasis">
+          @for (b of interestBases; track b) { <option [value]="b">{{ b }}</option> }
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Placement Date</label>
+        <input type="date" class="form-control form-control-sm" name="placementDate" [(ngModel)]="form.placementDate" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small mb-0">Maturity Date</label>
+        <input type="date" class="form-control form-control-sm" name="maturityDate" [(ngModel)]="form.maturityDate" />
+      </div>
+      <div class="col-md-2 d-flex align-items-end">
+        <button class="btn btn-sm btn-success w-100" (click)="create()">Create</button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (auth.hasAnyRole('TREASURY_MANAGER', 'TREASURY_ADMIN')) {
+  <p class="small text-muted">
+    Maker-checker: a different user must approve a placement. Approving your own placement returns 422.
+  </p>
+}
+
+<div class="card lh-card p-3 mb-4">
+  <table class="table table-sm align-middle mb-0">
+    <thead>
+      <tr>
+        <th>ID</th><th>Entity</th><th>Account</th><th>Type</th>
+        <th class="text-end">Principal</th><th>Ccy</th><th class="text-end">Rate</th>
+        <th>Placed</th><th>Matures</th><th class="text-end">Exp. Interest</th>
+        <th>Status</th><th>Maker</th><th>Checker</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of page?.content; track p.placementId) {
+        <tr>
+          <td>{{ p.placementId }}</td>
+          <td>{{ p.entityName }}</td>
+          <td>{{ p.bankAccountNumber }}</td>
+          <td>{{ p.placementType }}</td>
+          <td class="text-end">{{ p.principal | number:'1.2-2' }}</td>
+          <td>{{ p.currency }}</td>
+          <td class="text-end">{{ p.interestRate | number:'1.2-2' }}</td>
+          <td>{{ p.placementDate }}</td>
+          <td>{{ p.maturityDate }}</td>
+          <td class="text-end">{{ p.expectedInterest | number:'1.2-2' }}</td>
+          <td><span class="badge bg-secondary">{{ p.status }}</span></td>
+          <td>{{ p.makerUserName }}</td>
+          <td>{{ p.checkerUserName }}</td>
+          <td>
+            @if (auth.hasAnyRole('TREASURY_MANAGER', 'TREASURY_ADMIN')) {
+              @if (p.status === 'PENDING_APPROVAL') {
+                <button class="btn btn-sm btn-outline-success mb-1" (click)="approve(p.placementId)">Approve</button>
+              }
+              @if (p.status === 'ACTIVE') {
+                <button class="btn btn-sm btn-outline-danger mb-1" (click)="withdraw(p.placementId)">Withdraw</button>
+              }
+            }
+            @if (p.status === 'ACTIVE' && auth.hasAnyRole('TREASURY_ANALYST', 'TREASURY_ADMIN')) {
+              <div class="d-flex gap-1 align-items-end mt-1">
+                <div>
+                  <label class="form-label small mb-0">New Principal</label>
+                  <input type="number" class="form-control form-control-sm" [name]="'rpPrincipal' + p.placementId" [(ngModel)]="rolloverForm(p.placementId).newPrincipal" />
+                </div>
+                <div>
+                  <label class="form-label small mb-0">New Rate</label>
+                  <input type="number" class="form-control form-control-sm" [name]="'rpRate' + p.placementId" [(ngModel)]="rolloverForm(p.placementId).newInterestRate" />
+                </div>
+                <div>
+                  <label class="form-label small mb-0">New Maturity</label>
+                  <input type="date" class="form-control form-control-sm" [name]="'rpMaturity' + p.placementId" [(ngModel)]="rolloverForm(p.placementId).newMaturityDate" />
+                </div>
+                <button class="btn btn-sm btn-outline-primary" (click)="rollover(p.placementId)">Rollover</button>
+              </div>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="14" class="text-muted">No placements found.</td></tr>
+      }
+    </tbody>
+  </table>
+
+  @if (page) {
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <span class="small text-muted">Page {{ page.number + 1 }} of {{ page.totalPages }} · {{ page.totalElements }} total</span>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="page.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (auth.hasAnyRole('TREASURY_MANAGER', 'TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4" style="max-width: 480px;">
+    <h6>Approve Rollover</h6>
+    <div class="d-flex gap-2 align-items-end">
+      <div>
+        <label class="form-label small mb-0">Rollover ID</label>
+        <input type="number" class="form-control form-control-sm" name="approveRolloverId" [(ngModel)]="approveRolloverId" />
+      </div>
+      <button class="btn btn-sm btn-outline-success" [disabled]="!approveRolloverId" (click)="approveRollover()">Approve Rollover</button>
+    </div>
+  </div>
+}
+
+<div class="card lh-card p-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="mb-0">Maturity Ladder</h6>
+    <button class="btn btn-sm btn-primary" (click)="loadLadder()">Load</button>
+  </div>
+  @if (ladderLoading) { <div class="text-muted">Loading…</div> }
+  @if (ladder) {
+    <div class="small text-muted mb-2">
+      As of {{ ladder.asOfDate }} ·
+      {{ ladder.totalActivePlacements }} active ·
+      Principal {{ ladder.totalPrincipal | number:'1.2-2' }} ·
+      Expected Interest {{ ladder.totalExpectedInterest | number:'1.2-2' }}
+    </div>
+    <table class="table table-sm mb-0">
+      <thead>
+        <tr>
+          <th>Bucket</th>
+          <th class="text-end">Count</th>
+          <th class="text-end">Total Principal</th>
+          <th class="text-end">Total Expected Interest</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (b of ladder.buckets; track b.label) {
+          <tr>
+            <td>{{ b.label }}</td>
+            <td class="text-end">{{ b.placementCount }}</td>
+            <td class="text-end">{{ b.totalPrincipal | number:'1.2-2' }}</td>
+            <td class="text-end">{{ b.totalExpectedInterest | number:'1.2-2' }}</td>
+          </tr>
+        } @empty {
+          <tr><td colspan="4" class="text-muted">No buckets.</td></tr>
+        }
+      </tbody>
+    </table>
+  }
+</div>

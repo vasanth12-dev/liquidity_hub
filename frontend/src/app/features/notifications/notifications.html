@@ -1,0 +1,60 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">
+    Notifications
+    <span class="badge bg-primary ms-2">{{ unread }} unread</span>
+  </h4>
+  <div class="d-flex gap-2">
+    <button class="btn btn-sm btn-outline-secondary" (click)="load(); refreshUnread()">Refresh</button>
+    <button class="btn btn-sm btn-primary" (click)="markAllRead()">Mark all read</button>
+  </div>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+@if (data) {
+  <div class="card lh-card p-3">
+    <table class="table table-sm align-middle mb-0">
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Message</th>
+          <th>Category</th>
+          <th>Priority</th>
+          <th>Status</th>
+          <th>Created</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (n of data.content; track n.notificationId) {
+          <tr>
+            <td>{{ n.title }}</td>
+            <td>{{ n.message }}</td>
+            <td><span class="badge bg-info text-dark">{{ n.category }}</span></td>
+            <td><span class="badge" [ngClass]="priorityClass(n.priority)">{{ n.priority }}</span></td>
+            <td><span class="badge" [ngClass]="statusClass(n.status)">{{ n.status }}</span></td>
+            <td>{{ n.createdAt | date:'short' }}</td>
+            <td class="text-end">
+              @if (n.status === 'UNREAD') {
+                <button class="btn btn-sm btn-outline-success me-1" (click)="markRead(n.notificationId)">Mark read</button>
+              }
+              <button class="btn btn-sm btn-outline-secondary" (click)="dismiss(n.notificationId)">Dismiss</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="text-muted">No notifications.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="d-flex justify-content-between align-items-center mt-2">
+      <small class="text-muted">Page {{ data.number + 1 }} of {{ data.totalPages }}</small>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="data.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="data.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,16 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell($javaExe = \\(Get-Command java\\).Source; $jh = \\(Split-Path \\(Split-Path $javaExe -Parent\\) -Parent\\); Write-Output \\(\"JDK_21_HOME=\" + $jh\\))",
+      "Bash(cd /c/Users/2507343/Documents/Liquidity-Hub)",
+      "Bash(rm -f verify-mysql.log)",
+      "Bash(rm -f verify-scope.log)",
+      "Bash(rm -f verify-sched.log verify-final.log)",
+      "Bash(mkdir -p \"c:/Users/2507343/Documents/Liquidity-Hub/docs\")",
+      "Bash(rm -f verify-json.log)"
+    ],
+    "additionalDirectories": [
+      "c:\\Users\\2507343\\Documents\\Liquidity-Hub"
+    ]
+  }
+}

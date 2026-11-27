@@ -1,0 +1,28 @@
+<nav class="navbar navbar-dark lh-navbar px-3">
+  <span class="navbar-brand mb-0 h1"> LiquidityHub</span>
+  <div class="d-flex align-items-center text-white gap-3">
+    <span class="small">
+      {{ auth.currentName() }}
+      <span class="badge bg-warning text-dark ms-1">{{ auth.currentRole() }}</span>
+    </span>
+    <button class="btn btn-sm btn-outline-light" (click)="logout()">Logout</button>
+  </div>
+</nav>
+
+<div class="d-flex">
+  <aside class="lh-sidebar py-2">
+    @for (item of nav; track item.path) {
+      <a [routerLink]="item.path" routerLinkActive="active">{{ item.icon }} {{ item.label }}</a>
+    }
+    @if (adminNav.length > 0) {
+      <hr class="text-secondary mx-3" />
+      @for (item of adminNav; track item.path) {
+        <a [routerLink]="item.path" routerLinkActive="active">{{ item.icon }} {{ item.label }}</a>
+      }
+    }
+  </aside>
+
+  <main class="lh-content">
+    <router-outlet />
+  </main>
+</div>

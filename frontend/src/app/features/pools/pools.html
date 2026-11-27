@@ -1,0 +1,222 @@
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h4 class="mb-0">Cash Pools</h4>
+  <button class="btn btn-sm btn-primary" (click)="load()">Refresh</button>
+</div>
+
+@if (error) { <div class="alert alert-danger py-2">{{ error }}</div> }
+@if (success) { <div class="alert alert-success py-2">{{ success }}</div> }
+@if (loading) { <div class="text-muted">Loading…</div> }
+
+<div class="card lh-card p-3 mb-4">
+  <table class="table table-sm mb-2">
+    <thead>
+      <tr>
+        <th>Pool Name</th>
+        <th>Type</th>
+        <th>Header Account</th>
+        <th>Currency</th>
+        <th>Sweep Frequency</th>
+        <th>Status</th>
+        <th></th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (p of pools?.content; track p.poolId) {
+        <tr>
+          <td>{{ p.poolName }}</td>
+          <td>{{ p.poolType }}</td>
+          <td>{{ p.headerAccountNumber }}</td>
+          <td>{{ p.currency }}</td>
+          <td>{{ p.sweepFrequency }}</td>
+          <td><span class="badge bg-secondary">{{ p.status }}</span></td>
+          <td class="text-end">
+            <button class="btn btn-sm btn-outline-primary" (click)="manage(p.poolId)">Manage</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="text-muted">No pools found.</td></tr>
+      }
+    </tbody>
+  </table>
+  @if (pools) {
+    <div class="d-flex justify-content-between align-items-center">
+      <span class="small text-muted">Page {{ pools.number + 1 }} of {{ pools.totalPages }}</span>
+      <div class="d-flex gap-2">
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="pools.first" (click)="prev()">Prev</button>
+        <button class="btn btn-sm btn-outline-secondary" [disabled]="pools.last" (click)="next()">Next</button>
+      </div>
+    </div>
+  }
+</div>
+
+@if (auth.hasAnyRole('TREASURY_ADMIN')) {
+  <div class="card lh-card p-3 mb-4" style="max-width: 720px;">
+    <h6>Create Pool</h6>
+    <form (ngSubmit)="createPool()">
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Pool Name</label>
+          <input type="text" class="form-control form-control-sm" name="poolName" [(ngModel)]="createForm.poolName" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Pool Type</label>
+          <select class="form-select form-select-sm" name="poolType" [(ngModel)]="createForm.poolType">
+            @for (t of poolTypes; track t) { <option [value]="t">{{ t }}</option> }
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Header Account Id</label>
+          <input type="number" class="form-control form-control-sm" name="headerAccountId" [(ngModel)]="createForm.headerAccountId" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Currency</label>
+          <input type="text" class="form-control form-control-sm" name="currency" [(ngModel)]="createForm.currency" required />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small mb-0">Sweep Frequency</label>
+          <select class="form-select form-select-sm" name="sweepFrequency" [(ngModel)]="createForm.sweepFrequency">
+            @for (f of sweepFrequencies; track f) { <option [value]="f">{{ f }}</option> }
+          </select>
+        </div>
+        <div class="col-md-4 d-flex align-items-end">
+          <button type="submit" class="btn btn-sm btn-primary">Create Pool</button>
+        </div>
+      </div>
+    </form>
+  </div>
+}
+
+@if (detailLoading) { <div class="text-muted">Loading pool…</div> }
+
+@if (detail) {
+  <div class="card lh-card p-3 mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h6 class="mb-0">{{ detail.poolName }} ({{ detail.poolType }})</h6>
+      <button class="btn btn-sm btn-outline-secondary" (click)="closeDetail()">Close</button>
+    </div>
+    <div class="row mb-3 small">
+      <div class="col-md-3"><span class="text-muted">Header Account:</span> {{ detail.headerAccountNumber }}</div>
+      <div class="col-md-2"><span class="text-muted">Currency:</span> {{ detail.currency }}</div>
+      <div class="col-md-3"><span class="text-muted">Sweep Frequency:</span> {{ detail.sweepFrequency }}</div>
+      <div class="col-md-2"><span class="text-muted">Status:</span> <span class="badge bg-secondary">{{ detail.status }}</span></div>
+    </div>
+
+    <div class="d-flex gap-2 mb-3">
+      @if (auth.hasAnyRole('TREASURY_ADMIN')) {
+        <button class="btn btn-sm btn-warning" (click)="suspend()">Suspend Pool</button>
+      }
+      @if (auth.hasAnyRole('TREASURY_ANALYST', 'TREASURY_MANAGER', 'TREASURY_ADMIN')) {
+        <button class="btn btn-sm btn-success" (click)="executeSweep()">Execute Sweep</button>
+      }
+    </div>
+
+    @if (lastSweep) {
+      <div class="alert alert-info py-2">
+        <strong>Sweep {{ lastSweep.status }}.</strong>
+        Total: {{ lastSweep.totalSweepAmount | number:'1.2-2' }} |
+        Members swept: {{ lastSweep.membersSwept }} |
+        Header balance after: {{ lastSweep.headerBalanceAfter | number:'1.2-2' }}
+      </div>
+    }
+
+    <h6>Members</h6>
+    <table class="table table-sm">
+      <thead>
+        <tr>
+          <th>Member Account</th>
+          <th class="text-end">Target Balance</th>
+          <th class="text-end">Minimum Balance</th>
+          <th>Sweep Direction</th>
+          <th>Status</th>
+          @if (auth.hasAnyRole('TREASURY_ADMIN')) { <th></th> }
+        </tr>
+      </thead>
+      <tbody>
+        @for (m of detail.members; track m.membershipId) {
+          <tr>
+            <td>{{ m.memberAccountNumber }}</td>
+            <td class="text-end">{{ m.targetBalance | number:'1.2-2' }}</td>
+            <td class="text-end">{{ m.minimumBalance | number:'1.2-2' }}</td>
+            <td>{{ m.sweepDirection }}</td>
+            <td><span class="badge bg-secondary">{{ m.status }}</span></td>
+            @if (auth.hasAnyRole('TREASURY_ADMIN')) {
+              <td class="text-end">
+                <button class="btn btn-sm btn-outline-danger" (click)="removeMember(m.membershipId)">Remove</button>
+              </td>
+            }
+          </tr>
+        } @empty {
+          <tr><td [attr.colspan]="auth.hasAnyRole('TREASURY_ADMIN') ? 6 : 5" class="text-muted">No members.</td></tr>
+        }
+      </tbody>
+    </table>
+
+    @if (auth.hasAnyRole('TREASURY_ADMIN')) {
+      <div class="border-top pt-3 mt-2" style="max-width: 720px;">
+        <h6>Add Member</h6>
+        <form (ngSubmit)="addMember()">
+          <div class="row g-2">
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Member Account Id</label>
+              <input type="number" class="form-control form-control-sm" name="memberAccountId" [(ngModel)]="memberForm.memberAccountId" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Target Balance</label>
+              <input type="number" class="form-control form-control-sm" name="targetBalance" [(ngModel)]="memberForm.targetBalance" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Minimum Balance</label>
+              <input type="number" class="form-control form-control-sm" name="minimumBalance" [(ngModel)]="memberForm.minimumBalance" required />
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small mb-0">Sweep Direction</label>
+              <select class="form-select form-select-sm" name="sweepDirection" [(ngModel)]="memberForm.sweepDirection">
+                @for (d of sweepDirections; track d) { <option [value]="d">{{ d }}</option> }
+              </select>
+            </div>
+            <div class="col-12">
+              <button type="submit" class="btn btn-sm btn-primary">Add Member</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    }
+
+    <div class="border-top pt-3 mt-3">
+      <h6>Sweep History</h6>
+      <table class="table table-sm mb-2">
+        <thead>
+          <tr>
+            <th>Execution Date</th>
+            <th class="text-end">Total Sweep Amount</th>
+            <th class="text-end">Members Swept</th>
+            <th class="text-end">Header Balance After</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of sweeps?.content; track s.sweepId) {
+            <tr>
+              <td>{{ s.executionDate }}</td>
+              <td class="text-end">{{ s.totalSweepAmount | number:'1.2-2' }}</td>
+              <td class="text-end">{{ s.membersSwept }}</td>
+              <td class="text-end">{{ s.headerBalanceAfter | number:'1.2-2' }}</td>
+              <td><span class="badge bg-secondary">{{ s.status }}</span></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="5" class="text-muted">No sweeps recorded.</td></tr>
+          }
+        </tbody>
+      </table>
+      @if (sweeps) {
+        <div class="d-flex justify-content-between align-items-center">
+          <span class="small text-muted">Page {{ sweeps.number + 1 }} of {{ sweeps.totalPages }}</span>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-outline-secondary" [disabled]="sweeps.first" (click)="prevSweeps()">Prev</button>
+            <button class="btn btn-sm btn-outline-secondary" [disabled]="sweeps.last" (click)="nextSweeps()">Next</button>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}
